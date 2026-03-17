@@ -25,6 +25,7 @@
 #include "cron/cron_service.h"
 #include "heartbeat/heartbeat.h"
 #include "skills/skill_loader.h"
+#include "voice/voice_channel.h"
 
 static const char *TAG = "mimi";
 
@@ -60,41 +61,73 @@ static esp_err_t init_spiffs(void)
 
     return ESP_OK;
 }
-
+static void voice_speak_task(void *arg)
+{
+    char *text = (char *)arg;
+    if (text) {
+        esp_err_t err = voice_channel_speak_text(text);
+        if (err != ESP_OK) {
+            ESP_LOGW(TAG, "Voice playback failed: %s", esp_err_to_name(err));
+        }
+        free(text);
+    }
+    vTaskDelete(NULL);
+}
 /* Outbound dispatch task: reads from outbound queue and routes to channels */
 static void outbound_dispatch_task(void *arg)
 {
-    ESP_LOGI(TAG, "Outbound dispatch started");
+    (void)arg;
+    ESP_LOGI(TAG, "Outbound dispatch started on core %d", xPortGetCoreID());
 
     while (1) {
-        mimi_msg_t msg;
-        if (message_bus_pop_outbound(&msg, UINT32_MAX) != ESP_OK) continue;
+        mimi_msg_t msg = {0};
+        if (message_bus_pop_outbound(&msg, UINT32_MAX) != ESP_OK) {
+            continue;
+        }
 
-        ESP_LOGI(TAG, "Dispatching response to %s:%s", msg.channel, msg.chat_id);
+        ESP_LOGI(TAG, "Dispatching response to %s:%s",
+                 msg.channel[0] ? msg.channel : "(unknown)",
+                 msg.chat_id[0] ? msg.chat_id : "(empty)");
+
+        if (!msg.content || !msg.content[0]) {
+            free(msg.content);
+            continue;
+        }
 
         if (strcmp(msg.channel, MIMI_CHAN_TELEGRAM) == 0) {
-            esp_err_t send_err = telegram_send_message(msg.chat_id, msg.content);
-            if (send_err != ESP_OK) {
-                ESP_LOGE(TAG, "Telegram send failed for %s: %s", msg.chat_id, esp_err_to_name(send_err));
-            } else {
-                ESP_LOGI(TAG, "Telegram send success for %s (%d bytes)", msg.chat_id, (int)strlen(msg.content));
-            }
+            telegram_send_message(msg.chat_id, msg.content);
+
         } else if (strcmp(msg.channel, MIMI_CHAN_FEISHU) == 0) {
-            esp_err_t send_err = feishu_send_message(msg.chat_id, msg.content);
-            if (send_err != ESP_OK) {
-                ESP_LOGE(TAG, "Feishu send failed for %s: %s", msg.chat_id, esp_err_to_name(send_err));
-            } else {
-                ESP_LOGI(TAG, "Feishu send success for %s (%d bytes)", msg.chat_id, (int)strlen(msg.content));
-            }
+            feishu_send_message(msg.chat_id, msg.content);
+
         } else if (strcmp(msg.channel, MIMI_CHAN_WEBSOCKET) == 0) {
-            esp_err_t ws_err = ws_server_send(msg.chat_id, msg.content);
-            if (ws_err != ESP_OK) {
-                ESP_LOGW(TAG, "WS send failed for %s: %s", msg.chat_id, esp_err_to_name(ws_err));
+            ws_server_send(msg.chat_id, msg.content);
+
+        } else if (strcmp(msg.channel, MIMI_CHAN_VOICE) == 0) {
+            char *copy = strdup(msg.content);
+            if (!copy) {
+                ESP_LOGW(TAG, "No memory for voice speak task");
+            } else {
+                BaseType_t ok = xTaskCreatePinnedToCore(
+                    voice_speak_task,
+                    "voice_speak",
+                    MIMI_VOICE_SPEAK_STACK,
+                    copy,
+                    MIMI_VOICE_SPEAK_PRIO,
+                    NULL,
+                    MIMI_VOICE_SPEAK_CORE
+                );
+                if (ok != pdPASS) {
+                    ESP_LOGW(TAG, "Failed to create voice_speak task");
+                    free(copy);
+                }
             }
-        } else if (strcmp(msg.channel, MIMI_CHAN_SYSTEM) == 0) {
-            ESP_LOGI(TAG, "System message [%s]: %.128s", msg.chat_id, msg.content);
+
+        } else if (strcmp(msg.channel, MIMI_CHAN_CLI) == 0) {
+            printf("\n%s\n", msg.content);
+
         } else {
-            ESP_LOGW(TAG, "Unknown channel: %s", msg.channel);
+            ESP_LOGW(TAG, "Unknown outbound channel: %s", msg.channel);
         }
 
         free(msg.content);
@@ -134,6 +167,7 @@ void app_main(void)
     ESP_ERROR_CHECK(tool_registry_init());
     ESP_ERROR_CHECK(cron_service_init());
     ESP_ERROR_CHECK(heartbeat_init());
+    ESP_ERROR_CHECK(voice_channel_init());
     ESP_ERROR_CHECK(agent_loop_init());
 
     /* Start Serial CLI first (works without WiFi) */
@@ -161,6 +195,7 @@ void app_main(void)
             ESP_ERROR_CHECK(feishu_bot_start());
             cron_service_start();
             heartbeat_start();
+            voice_channel_start();
             ESP_ERROR_CHECK(ws_server_start());
 
             ESP_LOGI(TAG, "All services started!");
