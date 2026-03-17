@@ -14,6 +14,12 @@
 
 reSpeaker-claw turns a ReSpeaker XVF3800–based device into a voice-first AI agent. It captures audio over I2S, performs local VAD, sends utterances to STT, and processes them through an embedded agent loop. The system combines real-time speech interaction with local memory, tool calling, scheduling, heartbeat processes, OTA updates, and proxy support, and returns responses via TTS through the speaker.
 
+<img src="assets/respeaker-claw.png" width="100%" alt="reSpeaker-claw picture1">
+
+Watch the latest demo videos:
+- [X / reSpeaker-claw demo](https://x.com/seeedstudio/status/2032358691299869022)
+- [LinkedIn / reSpeaker-claw demo](https://www.linkedin.com/feed/update/urn:li:activity:7438123175634173952)
+
 ## Meet reSpeaker-claw
 
 - **Tiny** — No Linux, no Node.js, no bloat — just pure C
@@ -31,7 +37,6 @@ reSpeaker-claw turns a ReSpeaker XVF3800–based device into a voice-first AI ag
 - Compatible LLM backends: official Anthropic/OpenAI APIs or third-party gateways that expose Anthropic-compatible or OpenAI-compatible endpoints
 - Configurable STT/TTS: plug in your own service URL, API key, model, voice, and language
 - Runtime overrides: change WiFi, provider, model, API base, proxy, and tokens from the serial CLI without editing code
-
 
 ## Quick Start
 

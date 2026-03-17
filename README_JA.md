@@ -14,6 +14,13 @@
 
 reSpeaker-claw は、ReSpeaker XVF3800 ベースのデバイスを音声ファーストの AI Agent に変えるプロジェクトです。I2S で音声を取り込み、ローカル VAD を実行し、発話を STT に送って組み込みの agent loop で処理します。システムはリアルタイム音声対話に加えて、ローカルメモリ、ツール呼び出し、スケジューリング、heartbeat、OTA 更新、プロキシ対応を統合し、最終的に TTS でスピーカーから応答を返します。
 
+<img src="assets/respeaker-claw.png" width="100%" alt="reSpeaker-claw picture1">
+
+最新のデモ動画は次の外部リンクから確認できます:
+
+- [X / reSpeaker-claw デモ](https://x.com/seeedstudio/status/2032358691299869022)
+- [LinkedIn / reSpeaker-claw デモ](https://www.linkedin.com/feed/update/urn:li:activity:7438123175634173952)
+
 ## reSpeaker-claw とは
 
 - **小さい**: Linux なし、Node.js なし、無駄な依存なし、純粋な C のみ

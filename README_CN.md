@@ -14,6 +14,13 @@
 
 reSpeaker-claw 将基于 ReSpeaker XVF3800 的设备变成一个以语音为主入口的 AI Agent。它通过 I2S 采集音频，在本地执行 VAD，将话语送入 STT，并通过嵌入式 agent loop 处理。系统把实时语音交互、本地记忆、工具调用、调度、heartbeat、OTA 更新和代理支持整合在一起，最后通过 TTS 从扬声器返回响应。
 
+<img src="assets/respeaker-claw.png" width="100%" alt="reSpeaker-claw picture1">
+
+查看最新演示视频：
+
+- [X / reSpeaker-claw 演示](https://x.com/seeedstudio/status/2032358691299869022)
+- [LinkedIn / reSpeaker-claw 演示](https://www.linkedin.com/feed/update/urn:li:activity:7438123175634173952)
+
 ## 认识 reSpeaker-claw
 
 - **小巧**：没有 Linux，没有 Node.js，没有臃肿依赖，只有纯 C
@@ -31,6 +38,7 @@ reSpeaker-claw 将基于 ReSpeaker XVF3800 的设备变成一个以语音为主�
 - 兼容 LLM 后端：支持官方 Anthropic / OpenAI API，也支持兼容 Anthropic 或 OpenAI 协议的第三方网关
 - 可配置 STT / TTS：可接入你自己的服务 URL、API Key、模型、音色和语言
 - 运行时覆盖：可通过串口 CLI 修改 WiFi、provider、model、API base、代理和 token，无需改代码
+
 
 ## 快速开始
 
